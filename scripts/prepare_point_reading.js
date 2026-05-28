@@ -134,9 +134,18 @@ async function downloadCovers(rows) {
   return failures;
 }
 
-function normalizeCovers(rows) {
+async function normalizeCovers(rows) {
   cleanDir(printCoverDir);
   const failures = [];
+  const isWin = process.platform === "win32";
+  let sharp;
+  if (isWin) {
+    try {
+      sharp = require("sharp");
+    } catch {
+      console.warn("[warn] sharp not installed. Cover normalization on Windows will be skipped. Install with: npm install sharp");
+    }
+  }
 
   for (const row of rows) {
     const source = path.join(root, row.point_cover_file || "");
@@ -148,21 +157,52 @@ function normalizeCovers(rows) {
       continue;
     }
 
-    const result = spawnSync(
-      "sips",
-      ["-s", "format", "jpeg", "-s", "formatOptions", "95", source, "--out", target],
-      { encoding: "utf8" },
-    );
-    if (result.status !== 0) {
-      failures.push({
-        id: row.id,
-        title: row.title,
-        source: row.point_cover_file,
-        target: row.point_print_cover_file,
-        reason: (result.stderr || result.stdout || `sips exited ${result.status}`).trim(),
-      });
+    if (isWin && sharp) {
+      try {
+        await sharp(source).jpeg({ quality: 95 }).toFile(target);
+      } catch (error) {
+        failures.push({
+          id: row.id,
+          title: row.title,
+          source: row.point_cover_file,
+          target: row.point_print_cover_file,
+          reason: error.message,
+        });
+        continue;
+      }
+    } else if (isWin && !sharp) {
+      try {
+        const buffer = fs.readFileSync(source);
+        const info = jpegInfo(buffer);
+        console.warn(`[warn] Skipping normalization for ${row.id}: sharp not installed. Cover is ${info.width}x${info.height} JPEG.`);
+      } catch (error) {
+        failures.push({
+          id: row.id,
+          title: row.title,
+          source: row.point_cover_file,
+          target: row.point_print_cover_file,
+          reason: error.message,
+        });
+      }
       continue;
+    } else {
+      const result = spawnSync(
+        "sips",
+        ["-s", "format", "jpeg", "-s", "formatOptions", "95", source, "--out", target],
+        { encoding: "utf8" },
+      );
+      if (result.status !== 0) {
+        failures.push({
+          id: row.id,
+          title: row.title,
+          source: row.point_cover_file,
+          target: row.point_print_cover_file,
+          reason: (result.stderr || result.stdout || `sips exited ${result.status}`).trim(),
+        });
+        continue;
+      }
     }
+
     if (!fs.existsSync(target) || fs.statSync(target).size <= 1024) {
       failures.push({
         id: row.id,
@@ -377,7 +417,7 @@ async function main() {
   const coverFailures = await downloadCovers(resources);
   const staleOriginalCovers =
     coverFailures.length === 0 ? removeStaleFiles(coverDir, resources.map((row) => row.point_cover_file)) : 0;
-  const normalizeFailures = normalizeCovers(resources);
+  const normalizeFailures = await normalizeCovers(resources);
   fs.writeFileSync(path.join(pointRoot, "cover_normalize_failures.json"), `${JSON.stringify(normalizeFailures, null, 2)}\n`, "utf8");
   if (normalizeFailures.length > 0) {
     throw new Error(`Failed to normalize ${normalizeFailures.length} cover image(s). See point_reading/cover_normalize_failures.json`);

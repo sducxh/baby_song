@@ -1,11 +1,12 @@
 const fs = require("fs");
 const path = require("path");
 const { execFile } = require("child_process");
+const { findBinary } = require("./lib/find_binary");
 
 const root = path.resolve(__dirname, "..");
 const resourcesPath = path.join(root, "catalog/resources_full.json");
 const cacheDir = path.join(root, "sources/youtube_search_cache");
-const ytDlp = path.join(root, ".venv/bin/yt-dlp");
+const ytDlpCommand = findBinary("yt-dlp", [path.join(root, ".venv/bin/yt-dlp")]) || "yt-dlp";
 
 const OFFICIAL_SSS_CHANNEL_ID = "UCLsooMJoIpl_7ux2jvdPB-Q";
 
@@ -97,7 +98,7 @@ async function fetchOfficialSssVideo(row) {
 function runYtDlpSearch(query) {
   return new Promise((resolve, reject) => {
     execFile(
-      ytDlp,
+      ytDlpCommand,
       ["--flat-playlist", "--dump-single-json", `ytsearch5:${query}`],
       { encoding: "utf8", maxBuffer: 20 * 1024 * 1024, timeout: 90_000 },
       (error, stdout, stderr) => {
@@ -237,8 +238,8 @@ async function resolveOne(row) {
 
 async function main() {
   ensureDir(cacheDir);
-  if (!fs.existsSync(ytDlp)) {
-    throw new Error(`yt-dlp not found at ${ytDlp}. Install with .venv/bin/python -m pip install -U yt-dlp`);
+  if (!findBinary("yt-dlp", [path.join(root, ".venv/bin/yt-dlp")])) {
+    throw new Error(`yt-dlp not found. Install with: .venv/bin/python -m pip install -U yt-dlp`);
   }
   const resources = JSON.parse(fs.readFileSync(resourcesPath, "utf8"));
   const sliceEnd = limit > 0 ? offset + limit : resources.length;

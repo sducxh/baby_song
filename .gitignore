@@ -13,7 +13,29 @@ point_reading/DIYAUDIO/
 .tmp/
 *.log
 
+# Node.js / npm
+node_modules/
+package.json
+package-lock.json
+
 # OS/editor noise.
 .DS_Store
 Thumbs.db
 
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OpenSpec change artifacts (generated, not source)
+#openspec/changes/*/
+#!openspec/changes/*/.openspec.yaml
+
+# Test / coverage outputs
+coverage/
+.nyc_output/
+
+# Temporary files
+*.tmp
+*.swp
+*~

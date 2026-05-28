@@ -1,18 +1,13 @@
 const fs = require("fs");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
+const { findBinary } = require("./lib/find_binary");
 
 const root = path.resolve(__dirname, "..");
 const manifestPath = path.join(root, "catalog/youtube_authorized_downloads.csv");
 const archivePath = path.join(root, "sources/youtube_download_archive.txt");
-const localYtDlp = path.join(root, ".venv/bin/yt-dlp");
-const ytDlpCommand = fs.existsSync(localYtDlp) ? localYtDlp : "yt-dlp";
-const homebrewFfmpeg = "/opt/homebrew/bin/ffmpeg";
-const ffmpegCommand = fs.existsSync(homebrewFfmpeg) ? homebrewFfmpeg : "ffmpeg";
-const nvmNode = "/Users/muhe/.nvm/versions/node/v20.19.4/bin/node";
-const jsRuntimeArgs = fs.existsSync(nvmNode)
-  ? ["--js-runtimes", `node:${nvmNode}`, "--remote-components", "ejs:github"]
-  : [];
+const ytDlpCommand = findBinary("yt-dlp", [path.join(root, ".venv/bin/yt-dlp")]) || "yt-dlp";
+const ffmpegCommand = findBinary("ffmpeg", ["/opt/homebrew/bin/ffmpeg"]) || "ffmpeg";
 const allAuthorized = process.argv.includes("--all-authorized");
 const concurrencyArgIndex = process.argv.indexOf("--concurrency");
 const concurrency = Math.max(
@@ -116,7 +111,6 @@ function buildArgs(row) {
     archivePath,
     "--ffmpeg-location",
     path.dirname(ffmpegCommand),
-    ...jsRuntimeArgs,
     "-f",
     "bestaudio/best",
     "-x",

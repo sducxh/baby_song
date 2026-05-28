@@ -1,12 +1,12 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { findBinary } = require("./lib/find_binary");
 
 const root = path.resolve(__dirname, "..");
 const resourcesPath = path.join(root, "catalog/resources_full.json");
 const reportPath = path.join(root, "sources/audio_integrity_report.json");
-const homebrewFfprobe = "/opt/homebrew/bin/ffprobe";
-const ffprobeCommand = fs.existsSync(homebrewFfprobe) ? homebrewFfprobe : "ffprobe";
+const ffprobeCommand = findBinary("ffprobe", ["/opt/homebrew/bin/ffprobe"]) || "ffprobe";
 
 function probe(filePath) {
   const result = spawnSync(

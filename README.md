@@ -2,6 +2,56 @@
 
 给宝宝制作 Super Simple Songs 点读材料的本地项目。当前版本聚焦英文 SSS 资源，包含资源索引、点读贴编号映射、封面打印 PDF、HTML 浏览页和整理脚本。
 
+## 环境准备
+
+### macOS
+
+确保以下工具已安装：
+
+```bash
+# Node.js（v18+）
+node --version
+
+# yt-dlp
+pip install yt-dlp
+
+# ffmpeg / ffprobe
+brew install ffmpeg
+
+# sips（macOS 自带，用于图片规范化）
+```
+
+### Windows
+
+确保以下工具已安装并加入 **PATH**：
+
+| 工具 | 用途 | 安装方式 |
+|------|------|----------|
+| **Node.js** | 运行脚本 | [官网下载](https://nodejs.org/) |
+| **yt-dlp** | 下载 YouTube 音频 | `pip install yt-dlp` 或 [GitHub Releases](https://github.com/yt-dlp/yt-dlp/releases) |
+| **ffmpeg** | 音频格式转换 | [官网下载](https://ffmpeg.org/download.html) |
+| **ffprobe** | 音频完整性校验 | 与 ffmpeg 捆绑安装 |
+
+**快速检测**：
+
+```bash
+# 运行环境检测脚本（推荐）
+node scripts/check_env.js
+
+# 或手动验证
+yt-dlp --version
+ffmpeg -version
+ffprobe -version
+```
+
+**可选依赖（推荐安装）**：
+
+```bash
+npm install sharp
+```
+
+`sharp` 用于 Windows 上的封面图片规范化。如果不安装，脚本会跳过图片转换并给出警告，但其他功能正常。
+
 ## 当前内容
 
 - 资源数量：518 首 Super Simple Songs
@@ -53,6 +103,8 @@ node scripts/prepare_point_reading.js
 node scripts/sync_local_audio_status.js
 node scripts/build_resource_index.js --index-only
 ```
+
+**Windows 用户注意**：`prepare_point_reading.js` 在 Windows 上会优先使用 `sharp` 进行封面图片规范化。如果未安装 `sharp`，会跳过图片转换并提示警告，但音频复制、PDF 生成等其他步骤不受影响。
 
 生成结果包括：
 

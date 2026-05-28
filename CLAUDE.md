@@ -125,9 +125,9 @@ serve_static.js
 
 ### 跨平台注意事项
 
-- `prepare_point_reading.js` 使用 macOS 的 `sips` 进行图片规范化。在 Windows/Linux 上会失败；建议替换为 ImageMagick 或 Sharp。
-- `verify_audio_integrity.js` 首先在 `/opt/homebrew/bin/ffprobe` 查找 ffprobe，然后回退到 PATH。
-- `download_authorized_youtube_audio.js` 首先在 `.venv/bin/yt-dlp` 查找 yt-dlp，然后回退到 PATH。
+- `prepare_point_reading.js` 在 macOS 上使用 `sips` 进行图片规范化；在 Windows 上优先使用 `sharp`（需 `npm install sharp`），若未安装则跳过规范化并提示用户。
+- `verify_audio_integrity.js`、`download_authorized_youtube_audio.js`、`resolve_youtube_links.js` 使用 `scripts/lib/find_binary.js` 查找外部工具，不再硬编码 macOS 路径。
+- 所有脚本优先检查 `.venv/bin/yt-dlp` 等虚拟环境路径，然后回退到 PATH 搜索。
 
 ## 文件约定
 
